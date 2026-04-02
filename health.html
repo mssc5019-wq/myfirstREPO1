@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나의 건강 대시보드 — 나의 건강</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --primary:#6C63FF; --primary-light:#A89CFF;
+      --secondary:#FF6584; --accent:#43D9A2; --accent2:#FFB347;
+      --dark:#1A1A2E; --dark2:#16213E;
+      --card-bg:rgba(255,255,255,0.07); --card-border:rgba(255,255,255,0.13);
+      --text-main:#F0F0FF; --text-sub:#B0B0CC;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Noto Sans KR',sans-serif;background:var(--dark);color:var(--text-main);min-height:100vh;overflow-x:hidden;}
+    .bg-orbs{position:fixed;inset:0;z-index:0;pointer-events:none;}
+    .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:0.12;animation:floatOrb 12s infinite ease-in-out alternate;}
+    .orb1{width:450px;height:450px;background:var(--accent);top:-80px;right:-80px;}
+    .orb2{width:350px;height:350px;background:var(--primary);bottom:-60px;left:-60px;animation-delay:5s;}
+    @keyframes floatOrb{0%{transform:translate(0,0) scale(1)}100%{transform:translate(30px,20px) scale(1.08)}}
+
+    nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:16px 40px;background:rgba(26,26,46,0.88);backdrop-filter:blur(18px);border-bottom:1px solid var(--card-border);}
+    .nav-logo{display:flex;align-items:center;gap:10px;color:var(--primary-light);text-decoration:none;font-size:1.15rem;font-weight:700;}
+    .logo-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--primary),var(--secondary));border-radius:9px;display:flex;align-items:center;justify-content:center;}
+    .nav-back{color:var(--text-sub);text-decoration:none;font-size:0.88rem;display:flex;align-items:center;gap:6px;transition:color .2s;}
+    .nav-back:hover{color:var(--primary-light);}
+
+    .page{position:relative;z-index:1;padding:40px 24px 80px;max-width:1100px;margin:0 auto;}
+    .page-header{margin-bottom:32px;}
+    .page-header h1{font-size:1.9rem;font-weight:900;margin-bottom:6px;}
+    .page-header h1 span{background:linear-gradient(135deg,var(--accent),var(--primary-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .page-header p{color:var(--text-sub);font-size:0.92rem;line-height:1.7;}
+
+    /* TODAY HEADER */
+    .today-bar{
+      display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+      background:linear-gradient(135deg,rgba(67,217,162,0.12),rgba(108,99,255,0.10));
+      border:1px solid rgba(67,217,162,0.25);border-radius:20px;padding:22px 28px;margin-bottom:28px;
+    }
+    .today-date{font-size:1.05rem;font-weight:700;color:var(--accent);}
+    .today-greeting{color:var(--text-sub);font-size:0.9rem;margin-top:3px;}
+    .today-score{text-align:right;}
+    .score-num{font-size:2.4rem;font-weight:900;background:linear-gradient(135deg,var(--accent),var(--primary-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .score-label{color:var(--text-sub);font-size:0.78rem;}
+
+    /* GRID LAYOUT */
+    .dashboard-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:20px;}
+    .col-4{grid-column:span 4;}
+    .col-6{grid-column:span 6;}
+    .col-8{grid-column:span 8;}
+    .col-12{grid-column:span 12;}
+
+    /* CARD */
+    .card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:20px;padding:24px;backdrop-filter:blur(12px);transition:transform .2s;}
+    .card:hover{transform:translateY(-3px);}
+    .card-title{font-size:0.78rem;font-weight:700;color:var(--text-sub);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:6px;}
+
+    /* VITAL CARDS */
+    .vital-value{font-size:1.8rem;font-weight:900;margin-bottom:4px;}
+    .vital-unit{font-size:0.8rem;color:var(--text-sub);}
+    .vital-status{display:inline-block;margin-top:8px;padding:3px 12px;border-radius:20px;font-size:0.74rem;font-weight:700;}
+    .status-good{background:rgba(67,217,162,0.18);color:var(--accent);}
+    .status-warn{background:rgba(255,179,71,0.18);color:var(--accent2);}
+    .status-bad {background:rgba(255,101,132,0.18);color:var(--secondary);}
+    .vital-edit{float:right;background:none;border:none;color:var(--text-sub);cursor:pointer;font-size:0.82rem;padding:2px 6px;transition:color .2s;}
+    .vital-edit:hover{color:var(--primary-light);}
+
+    /* CHECKLIST */
+    .checklist{list-style:none;display:flex;flex-direction:column;gap:10px;}
+    .check-item{display:flex;align-items:center;gap:12px;cursor:pointer;padding:8px 12px;border-radius:12px;transition:background .2s;}
+    .check-item:hover{background:rgba(255,255,255,0.05);}
+    .check-box{width:22px;height:22px;border-radius:7px;border:2px solid var(--card-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;}
+    .check-item.done .check-box{background:var(--accent);border-color:var(--accent);color:#111;}
+    .check-label{font-size:0.9rem;color:var(--text-sub);transition:color .2s;}
+    .check-item.done .check-label{color:var(--accent);text-decoration:line-through;}
+
+    /* MEDICATION */
+    .med-list{display:flex;flex-direction:column;gap:10px;}
+    .med-item{display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(255,255,255,0.04);border-radius:12px;}
+    .med-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;}
+    .med-info{flex:1;}
+    .med-name{font-size:0.9rem;font-weight:600;}
+    .med-time{font-size:0.75rem;color:var(--text-sub);}
+    .med-check{background:none;border:none;cursor:pointer;font-size:1rem;transition:transform .2s;}
+    .med-check:hover{transform:scale(1.2);}
+    .med-taken{opacity:.5;text-decoration:line-through;}
+
+    /* CHART */
+    .chart-wrap{height:180px;position:relative;}
+
+    /* HEALTH TIPS */
+    .tip-card{
+      background:linear-gradient(135deg,rgba(108,99,255,0.13),rgba(255,101,132,0.08));
+      border:1px solid rgba(108,99,255,0.25);border-radius:16px;padding:18px 20px;margin-bottom:12px;
+      cursor:pointer;transition:transform .2s;
+    }
+    .tip-card:hover{transform:translateX(4px);}
+    .tip-cat{font-size:0.72rem;font-weight:700;color:var(--primary-light);letter-spacing:.06em;margin-bottom:6px;}
+    .tip-title{font-size:0.92rem;font-weight:700;margin-bottom:4px;}
+    .tip-desc{font-size:0.82rem;color:var(--text-sub);line-height:1.6;}
+
+    /* ADD RECORD MODAL */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;backdrop-filter:blur(8px);align-items:center;justify-content:center;}
+    .modal-overlay.show{display:flex;}
+    .modal{background:#1e1e36;border:1px solid var(--card-border);border-radius:24px;padding:32px;width:100%;max-width:460px;max-height:90vh;overflow-y:auto;}
+    .modal h3{font-size:1.1rem;font-weight:700;margin-bottom:20px;}
+    .form-group{margin-bottom:16px;}
+    .form-label{font-size:0.8rem;color:var(--text-sub);margin-bottom:6px;display:block;}
+    .form-input, .form-select{
+      width:100%;background:rgba(255,255,255,0.07);border:1px solid var(--card-border);
+      border-radius:12px;padding:11px 16px;color:var(--text-main);font-family:'Noto Sans KR',sans-serif;font-size:0.92rem;outline:none;transition:border-color .2s;
+    }
+    .form-input:focus,.form-select:focus{border-color:var(--primary-light);}
+    .form-select option{background:#1e1e36;}
+    .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;}
+    .btn-save{background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;border:none;padding:11px 28px;border-radius:50px;font-size:0.9rem;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;}
+    .btn-cancel{background:var(--card-bg);color:var(--text-sub);border:1px solid var(--card-border);padding:11px 22px;border-radius:50px;font-size:0.9rem;cursor:pointer;font-family:'Noto Sans KR',sans-serif;}
+
+    /* ADD BTN */
+    .add-btn{background:rgba(108,99,255,0.15);border:1px dashed rgba(108,99,255,0.35);color:var(--primary-light);padding:9px 18px;border-radius:50px;font-size:0.82rem;cursor:pointer;transition:all .2s;font-family:'Noto Sans KR',sans-serif;display:flex;align-items:center;gap:6px;margin-top:12px;}
+    .add-btn:hover{background:rgba(108,99,255,0.25);}
+
+    /* WEEKLY SUMMARY */
+    .week-bars{display:flex;gap:8px;align-items:flex-end;height:80px;}
+    .week-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;}
+    .week-bar-fill{width:100%;border-radius:6px 6px 0 0;background:rgba(108,99,255,0.3);transition:height .5s ease;min-height:4px;cursor:pointer;}
+    .week-bar-fill:hover{background:var(--primary);}
+    .week-bar-fill.today{background:linear-gradient(180deg,var(--accent),var(--primary));}
+    .week-bar-day{font-size:0.7rem;color:var(--text-sub);}
+
+    @media(max-width:900px){
+      .col-4,.col-6,.col-8{grid-column:span 12;}
+      .col-12{grid-column:span 12;}
+    }
+    @media(max-width:720px){
+      nav{padding:14px 18px;}
+      .page{padding:28px 14px 60px;}
+      .page-header h1{font-size:1.5rem;}
+      .dashboard-grid{gap:14px;}
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+</div>
+
+<nav>
+  <a href="index.html" class="nav-logo">
+    <div class="logo-icon">🌿</div> 나의 건강
+  </a>
+  <a href="index.html" class="nav-back"><i class="fas fa-arrow-left"></i> 홈으로</a>
+</nav>
+
+<div class="page">
+  <div class="page-header">
+    <h1>💚 <span>나의 건강 대시보드</span></h1>
+    <p>오늘의 건강 상태를 한눈에 — 더 나은 삶을 위한 건강 관리 허브입니다.</p>
+  </div>
+
+  <!-- TODAY BAR -->
+  <div class="today-bar">
+    <div>
+      <div class="today-date" id="todayDate"></div>
+      <div class="today-greeting" id="todayGreeting"></div>
+    </div>
+    <div class="today-score">
+      <div class="score-num" id="healthScore">--</div>
+      <div class="score-label">오늘의 건강 점수</div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD GRID -->
+  <div class="dashboard-grid">
+
+    <!-- 혈압 -->
+    <div class="card col-4">
+      <div class="card-title"><i class="fas fa-heart" style="color:var(--secondary)"></i> 혈압
+        <button class="vital-edit" onclick="openVitalModal('bp')" style="margin-left:auto"><i class="fas fa-pen"></i></button>
+      </div>
+      <div class="vital-value" id="bp-val" style="color:var(--secondary)">--/--</div>
+      <div class="vital-unit">mmHg</div>
+      <span class="vital-status" id="bp-status">-</span>
+    </div>
+
+    <!-- 혈당 -->
+    <div class="card col-4">
+      <div class="card-title"><i class="fas fa-tint" style="color:var(--accent2)"></i> 혈당
+        <button class="vital-edit" onclick="openVitalModal('sugar')" style="margin-left:auto"><i class="fas fa-pen"></i></button>
+      </div>
+      <div class="vital-value" id="sugar-val" style="color:var(--accent2)">--</div>
+      <div class="vital-unit">mg/dL (공복)</div>
+      <span class="vital-status" id="sugar-status">-</span>
+    </div>
+
+    <!-- 몸무게 -->
+    <div class="card col-4">
+      <div class="card-title"><i class="fas fa-weight" style="color:var(--primary-light)"></i> 몸무게
+        <button class="vital-edit" onclick="openVitalModal('weight')" style="margin-left:auto"><i class="fas fa-pen"></i></button>
+      </div>
+      <div class="vital-value" id="weight-val" style="color:var(--primary-light)">--</div>
+      <div class="vital-unit">kg</div>
+      <span class="vital-status" id="weight-status">-</span>
+    </div>
+
+    <!-- 오늘 할 일 체크리스트 -->
+    <div class="card col-6">
+      <div class="card-title"><i class="fas fa-check-circle" style="color:var(--accent)"></i> 오늘의 건강 루틴</div>
+      <ul class="checklist" id="routineList"></ul>
+      <button class="add-btn" onclick="addRoutineItem()"><i class="fas fa-plus"></i> 루틴 추가</button>
+    </div>
+
+    <!-- 복용약 -->
+    <div class="card col-6">
+      <div class="card-title"><i class="fas fa-pills" style="color:#CE93D8"></i> 오늘의 복용약</div>
+      <div class="med-list" id="medList"></div>
+      <button class="add-btn" onclick="openMedModal()"><i class="fas fa-plus"></i> 약 추가</button>
+    </div>
+
+    <!-- 체중 주간 차트 -->
+    <div class="card col-8">
+      <div class="card-title"><i class="fas fa-chart-line" style="color:var(--primary-light)"></i> 이번 주 건강 기록 요약</div>
+      <div class="week-bars" id="weekBars"></div>
+      <div style="display:flex;gap:16px;margin-top:16px;flex-wrap:wrap;">
+        <span style="font-size:0.78rem;color:var(--text-sub)"><span style="color:var(--primary-light)">■</span> 일반 / <span style="color:var(--accent)">■</span> 오늘</span>
+      </div>
+    </div>
+
+    <!-- 감정/컨디션 -->
+    <div class="card col-4">
+      <div class="card-title"><i class="fas fa-smile" style="color:var(--accent2)"></i> 오늘 컨디션</div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;" id="moodBtns">
+        <button class="mood-btn" data-score="5" onclick="setMood(this,5)">😄</button>
+        <button class="mood-btn" data-score="4" onclick="setMood(this,4)">🙂</button>
+        <button class="mood-btn" data-score="3" onclick="setMood(this,3)">😐</button>
+        <button class="mood-btn" data-score="2" onclick="setMood(this,2)">😔</button>
+        <button class="mood-btn" data-score="1" onclick="setMood(this,1)">😢</button>
+      </div>
+      <div id="moodLabel" style="text-align:center;margin-top:14px;font-size:0.88rem;color:var(--text-sub)">오늘 기분을 선택하세요</div>
+      <style>
+        .mood-btn{background:none;border:none;font-size:2rem;cursor:pointer;transition:transform .2s;border-radius:12px;padding:4px 8px;}
+        .mood-btn:hover,.mood-btn.active{transform:scale(1.3);background:rgba(255,255,255,0.08);}
+      </style>
+    </div>
+
+    <!-- 건강 팁 -->
+    <div class="card col-12">
+      <div class="card-title"><i class="fas fa-lightbulb" style="color:var(--accent2)"></i> 오늘의 건강 정보 & 팁</div>
+      <div id="healthTips" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;"></div>
+    </div>
+
+    <!-- 메모 -->
+    <div class="card col-12">
+      <div class="card-title"><i class="fas fa-sticky-note" style="color:var(--primary-light)"></i> 건강 메모</div>
+      <textarea id="healthMemo" style="width:100%;min-height:80px;resize:vertical;background:rgba(255,255,255,0.05);border:1px solid var(--card-border);border-radius:12px;padding:12px 16px;color:var(--text-main);font-family:'Noto Sans KR',sans-serif;font-size:0.9rem;outline:none;line-height:1.7;" placeholder="오늘의 건강 메모를 자유롭게 입력하세요..."></textarea>
+      <button class="add-btn" style="margin-top:8px;" onclick="saveMemo()"><i class="fas fa-save"></i> 메모 저장</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Vital Modal -->
+<div class="modal-overlay" id="vitalModal">
+  <div class="modal">
+    <h3 id="vitalModalTitle">수치 입력</h3>
+    <div id="vitalModalBody"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('vitalModal')">취소</button>
+      <button class="btn-save" onclick="saveVital()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Med Modal -->
+<div class="modal-overlay" id="medModal">
+  <div class="modal">
+    <h3>💊 복용약 추가</h3>
+    <div class="form-group">
+      <label class="form-label">약 이름</label>
+      <input class="form-input" id="medName" placeholder="예: 혈압약, 비타민D...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">복용 시간</label>
+      <input class="form-input" id="medTime" placeholder="예: 아침 식후, 저녁 식전...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">아이콘</label>
+      <select class="form-select" id="medIcon">
+        <option>💊</option><option>💉</option><option>🌿</option><option>🍊</option><option>🫐</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('medModal')">취소</button>
+      <button class="btn-save" onclick="saveMed()">추가</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ──────────────────────────────────────────────
+//  DATE & GREETING
+// ──────────────────────────────────────────────
+const days = ['일','월','화','수','목','금','토'];
+const now = new Date();
+document.getElementById('todayDate').textContent =
+  `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 (${days[now.getDay()]}요일)`;
+const h = now.getHours();
+document.getElementById('todayGreeting').textContent =
+  h < 12 ? '좋은 아침이에요 ☀️ 오늘도 건강하게 시작해요!'
+  : h < 18 ? '활기찬 오후입니다 🌤️ 중간 점검 해봐요!'
+  : '좋은 저녁이에요 🌙 오늘 하루 수고하셨어요!';
+
+// ──────────────────────────────────────────────
+//  LOCAL STATE
+// ──────────────────────────────────────────────
+function gs(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
+function ss(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+
+// ──────────────────────────────────────────────
+//  VITALS
+// ──────────────────────────────────────────────
+let currentVitalType = '';
+
+const vitalConfig = {
+  bp: {
+    title:'💗 혈압 입력',
+    body:`<div class="form-group"><label class="form-label">수축기 (높은 수치)</label><input class="form-input" id="vt1" type="number" placeholder="예: 120"></div>
+          <div class="form-group"><label class="form-label">이완기 (낮은 수치)</label><input class="form-input" id="vt2" type="number" placeholder="예: 80"></div>`,
+    save() {
+      const a = +document.getElementById('vt1').value, b = +document.getElementById('vt2').value;
+      if (!a||!b) return alert('값을 입력해주세요');
+      const data = gs('vitals')||{}; data.bp = {a,b,t:Date.now()}; ss('vitals',data);
+      renderVitals();
+    }
+  },
+  sugar: {
+    title:'🩸 혈당 입력',
+    body:`<div class="form-group"><label class="form-label">공복 혈당 (mg/dL)</label><input class="form-input" id="vt1" type="number" placeholder="예: 100"></div>`,
+    save() {
+      const v = +document.getElementById('vt1').value;
+      if (!v) return alert('값을 입력해주세요');
+      const data = gs('vitals')||{}; data.sugar = {v,t:Date.now()}; ss('vitals',data);
+      renderVitals();
+    }
+  },
+  weight: {
+    title:'⚖️ 몸무게 입력',
+    body:`<div class="form-group"><label class="form-label">몸무게 (kg)</label><input class="form-input" id="vt1" type="number" step="0.1" placeholder="예: 58.5"></div>`,
+    save() {
+      const v = +document.getElementById('vt1').value;
+      if (!v) return alert('값을 입력해주세요');
+      const data = gs('vitals')||{}; data.weight = {v,t:Date.now()};
+      // 주간 기록
+      const wh = gs('weight_history')||[];
+      const todayStr = new Date().toDateString();
+      const idx = wh.findIndex(x=>new Date(x.t).toDateString()===todayStr);
+      if (idx>=0) wh[idx]={v,t:Date.now()}; else wh.push({v,t:Date.now()});
+      ss('weight_history', wh.slice(-14));
+      ss('vitals',data);
+      renderVitals();
+    }
+  }
+};
+
+function openVitalModal(type) {
+  currentVitalType = type;
+  const cfg = vitalConfig[type];
+  document.getElementById('vitalModalTitle').textContent = cfg.title;
+  document.getElementById('vitalModalBody').innerHTML = cfg.body;
+  document.getElementById('vitalModal').classList.add('show');
+}
+
+function saveVital() {
+  vitalConfig[currentVitalType].save();
+  closeModal('vitalModal');
+  updateScore();
+}
+
+function renderVitals() {
+  const data = gs('vitals') || {};
+  // BP
+  if (data.bp) {
+    const {a,b} = data.bp;
+    document.getElementById('bp-val').textContent = `${a}/${b}`;
+    const st = a<120&&b<80 ? ['정상','status-good'] : a<140&&b<90 ? ['주의','status-warn'] : ['높음','status-bad'];
+    const el = document.getElementById('bp-status');
+    el.textContent=st[0]; el.className='vital-status '+st[1];
+  }
+  // Sugar
+  if (data.sugar) {
+    document.getElementById('sugar-val').textContent = data.sugar.v;
+    const v = data.sugar.v;
+    const st = v<100?['정상','status-good']:v<126?['주의','status-warn']:['높음','status-bad'];
+    const el = document.getElementById('sugar-status');
+    el.textContent=st[0]; el.className='vital-status '+st[1];
+  }
+  // Weight
+  if (data.weight) {
+    document.getElementById('weight-val').textContent = data.weight.v.toFixed(1);
+    document.getElementById('weight-status').textContent = '기록됨';
+    document.getElementById('weight-status').className = 'vital-status status-good';
+  }
+}
+
+// ──────────────────────────────────────────────
+//  ROUTINE CHECKLIST
+// ──────────────────────────────────────────────
+const defaultRoutine = [
+  { id:'r1', label:'아침 약 복용', done:false },
+  { id:'r2', label:'30분 걷기 운동', done:false },
+  { id:'r3', label:'물 8잔 마시기', done:false },
+  { id:'r4', label:'채소/과일 섭취', done:false },
+  { id:'r5', label:'저녁 스트레칭', done:false },
+];
+
+function getRoutine() {
+  const today = new Date().toDateString();
+  const saved = gs('routine_' + today);
+  return saved || JSON.parse(JSON.stringify(defaultRoutine));
+}
+
+function saveRoutine(items) {
+  ss('routine_' + new Date().toDateString(), items);
+}
+
+function renderRoutine() {
+  const items = getRoutine();
+  const list = document.getElementById('routineList');
+  list.innerHTML = items.map((item, i) => `
+    <li class="check-item ${item.done?'done':''}" onclick="toggleRoutine(${i})">
+      <div class="check-box">${item.done?'<i class="fas fa-check" style="font-size:.7rem"></i>':''}</div>
+      <span class="check-label">${item.label}</span>
+    </li>
+  `).join('');
+  updateScore();
+}
+
+function toggleRoutine(i) {
+  const items = getRoutine();
+  items[i].done = !items[i].done;
+  saveRoutine(items);
+  renderRoutine();
+}
+
+function addRoutineItem() {
+  const label = prompt('추가할 건강 루틴을 입력하세요:');
+  if (!label) return;
+  const items = getRoutine();
+  items.push({ id: 'r'+Date.now(), label, done: false });
+  saveRoutine(items);
+  renderRoutine();
+}
+
+// ──────────────────────────────────────────────
+//  MEDICATION
+// ──────────────────────────────────────────────
+function getMeds() { return gs('medications') || [
+  { id:'m1', name:'종합비타민', time:'아침 식후', icon:'🍊', taken:false },
+  { id:'m2', name:'비타민D', time:'아침 식후', icon:'🌿', taken:false },
+]; }
+
+function renderMeds() {
+  const meds = getMeds();
+  const today = new Date().toDateString();
+  const takenIds = gs('meds_taken_' + today) || [];
+
+  document.getElementById('medList').innerHTML = meds.map(m => {
+    const taken = takenIds.includes(m.id);
+    return `
+      <div class="med-item ${taken?'med-taken':''}">
+        <div class="med-icon" style="background:rgba(206,147,216,0.15)">${m.icon}</div>
+        <div class="med-info">
+          <div class="med-name">${m.name}</div>
+          <div class="med-time">${m.time}</div>
+        </div>
+        <button class="med-check" onclick="toggleMed('${m.id}')">${taken?'✅':'⬜'}</button>
+        <button class="med-check" onclick="deleteMed('${m.id}')" style="color:rgba(255,101,132,0.5);font-size:.75rem;">✕</button>
+      </div>
+    `;
+  }).join('') || '<div style="color:var(--text-sub);font-size:.88rem;text-align:center;padding:16px;">약 목록이 없습니다.</div>';
+}
+
+function toggleMed(id) {
+  const today = new Date().toDateString();
+  const taken = gs('meds_taken_' + today) || [];
+  const idx = taken.indexOf(id);
+  if (idx >= 0) taken.splice(idx, 1); else taken.push(id);
+  ss('meds_taken_' + today, taken);
+  renderMeds();
+  updateScore();
+}
+
+function deleteMed(id) {
+  if (!confirm('삭제하시겠습니까?')) return;
+  const meds = getMeds().filter(m => m.id !== id);
+  ss('medications', meds);
+  renderMeds();
+}
+
+function openMedModal() { document.getElementById('medModal').classList.add('show'); }
+
+function saveMed() {
+  const name = document.getElementById('medName').value.trim();
+  const time = document.getElementById('medTime').value.trim();
+  const icon = document.getElementById('medIcon').value;
+  if (!name) return alert('약 이름을 입력하세요');
+  const meds = getMeds();
+  meds.push({ id:'m'+Date.now(), name, time, icon, taken:false });
+  ss('medications', meds);
+  renderMeds();
+  closeModal('medModal');
+  document.getElementById('medName').value='';
+  document.getElementById('medTime').value='';
+}
+
+// ──────────────────────────────────────────────
+//  WEEK BARS
+// ──────────────────────────────────────────────
+function renderWeekBars() {
+  const container = document.getElementById('weekBars');
+  const history = gs('weight_history') || [];
+  const daysLabel = ['일','월','화','수','목','금','토'];
+  const todayStr = new Date().toDateString();
+
+  // Build last 7 days
+  const bars = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const dStr = d.toDateString();
+    const rec = history.find(h => new Date(h.t).toDateString() === dStr);
+    bars.push({ day: daysLabel[d.getDay()], val: rec ? rec.v : null, today: dStr === todayStr });
+  }
+
+  const vals = bars.map(b=>b.val).filter(Boolean);
+  const max = vals.length ? Math.max(...vals) : 70;
+  const min = vals.length ? Math.min(...vals) - 2 : 40;
+
+  container.innerHTML = bars.map(b => {
+    const pct = b.val ? Math.max(10, Math.min(100, ((b.val - min) / (max - min + 0.01)) * 100)) : 6;
+    return `
+      <div class="week-bar-wrap">
+        <div class="week-bar-fill ${b.today?'today':''}" style="height:${pct}%" title="${b.val||'미입력'}kg"></div>
+        <div class="week-bar-day">${b.day}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ──────────────────────────────────────────────
+//  MOOD
+// ──────────────────────────────────────────────
+const moodLabels = {5:'매우 좋아요! 😄',4:'좋아요 🙂',3:'보통이에요 😐',2:'조금 피곤해요 😔',1:'힘든 하루예요 😢'};
+
+function setMood(btn, score) {
+  document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ss('mood_' + new Date().toDateString(), score);
+  document.getElementById('moodLabel').textContent = moodLabels[score];
+  updateScore();
+}
+
+function loadMood() {
+  const score = gs('mood_' + new Date().toDateString());
+  if (score) {
+    document.querySelectorAll('.mood-btn').forEach(b=>{
+      if (+b.dataset.score === score) b.classList.add('active');
+    });
+    document.getElementById('moodLabel').textContent = moodLabels[score];
+  }
+}
+
+// ──────────────────────────────────────────────
+//  HEALTH SCORE
+// ──────────────────────────────────────────────
+function updateScore() {
+  let score = 50;
+  const routine = getRoutine();
+  const done = routine.filter(r=>r.done).length;
+  score += (done / routine.length) * 25;
+
+  const today = new Date().toDateString();
+  const takenIds = gs('meds_taken_' + today) || [];
+  const meds = getMeds();
+  if (meds.length) score += (takenIds.length / meds.length) * 15;
+
+  const mood = gs('mood_' + today) || 3;
+  score += (mood / 5) * 10;
+
+  document.getElementById('healthScore').textContent = Math.round(score);
+}
+
+// ──────────────────────────────────────────────
+//  HEALTH TIPS
+// ──────────────────────────────────────────────
+const TIPS = [
+  { cat:'💧 수분 섭취', title:'하루 8잔의 물', desc:'충분한 수분 섭취는 신진대사를 활성화하고 피부를 건강하게 유지합니다. 아침에 일어나자마자 따뜻한 물 한 잔이 최고!' },
+  { cat:'🚶 운동', title:'매일 30분 걷기의 기적', desc:'빠른 걷기 30분은 심혈관 건강, 혈당 조절, 기분 개선에 탁월합니다. 거창한 운동보다 꾸준함이 중요해요.' },
+  { cat:'😴 수면', title:'수면의 황금 시간', desc:'오후 10시~오전 2시 사이가 성장호르몬 분비의 황금 시간대입니다. 7~8시간의 규칙적인 수면을 지켜보세요.' },
+  { cat:'🥗 식단', title:'색깔 있는 채소를 먹어요', desc:'빨강, 노랑, 초록 등 다양한 색깔의 채소에는 각기 다른 항산화 성분이 들어 있어요. 무지개 식판을 목표로 하세요!' },
+  { cat:'🧘 스트레스', title:'깊은 호흡 4-7-8 기법', desc:'4초 흡입 → 7초 참기 → 8초 날숨. 이 호흡법은 즉각적인 스트레스 완화와 수면 개선에 도움이 됩니다.' },
+  { cat:'🌞 햇볕', title:'비타민D와 햇볕', desc:'하루 15~20분의 야외 햇볕은 비타민D 합성에 충분합니다. 면역력 강화와 기분 개선에도 큰 도움이 돼요.' },
+];
+
+function renderTips() {
+  const shuffled = [...TIPS].sort(() => Math.random() - 0.5).slice(0, 4);
+  document.getElementById('healthTips').innerHTML = shuffled.map(t => `
+    <div class="tip-card">
+      <div class="tip-cat">${t.cat}</div>
+      <div class="tip-title">${t.title}</div>
+      <div class="tip-desc">${t.desc}</div>
+    </div>
+  `).join('');
+}
+
+// ──────────────────────────────────────────────
+//  MEMO
+// ──────────────────────────────────────────────
+function saveMemo() {
+  const text = document.getElementById('healthMemo').value;
+  ss('health_memo_' + new Date().toDateString(), text);
+  showToast('메모가 저장되었습니다 ✅');
+}
+
+function loadMemo() {
+  const text = gs('health_memo_' + new Date().toDateString());
+  if (text) document.getElementById('healthMemo').value = text;
+}
+
+// ──────────────────────────────────────────────
+//  MODAL
+// ──────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); });
+});
+
+// ──────────────────────────────────────────────
+//  TOAST
+// ──────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.style.cssText='position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:var(--accent);color:#111;padding:12px 28px;border-radius:50px;font-weight:700;font-size:.9rem;z-index:9999;box-shadow:0 8px 32px rgba(0,0,0,.3);';
+  t.textContent=msg; document.body.appendChild(t);
+  setTimeout(()=>t.remove(),2800);
+}
+
+// ──────────────────────────────────────────────
+//  INIT
+// ──────────────────────────────────────────────
+renderVitals();
+renderRoutine();
+renderMeds();
+renderWeekBars();
+renderTips();
+loadMood();
+loadMemo();
+updateScore();
+</script>
+</body>
+</html>

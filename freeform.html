@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>무형식 자유 기록 — 나의 건강</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --primary: #6C63FF; --primary-light: #A89CFF;
+      --secondary: #FF6584; --accent: #43D9A2; --accent2: #FFB347;
+      --dark: #1A1A2E; --dark2: #16213E;
+      --card-bg: rgba(255,255,255,0.07); --card-border: rgba(255,255,255,0.13);
+      --text-main: #F0F0FF; --text-sub: #B0B0CC;
+
+      /* category colors */
+      --c-address: #6C63FF;
+      --c-expense: #FF6584;
+      --c-health:  #43D9A2;
+      --c-schedule:#FFB347;
+      --c-memo:    #64B5F6;
+      --c-idea:    #CE93D8;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family:'Noto Sans KR',sans-serif;
+      background:var(--dark); color:var(--text-main);
+      min-height:100vh; overflow-x:hidden;
+    }
+
+    /* BG */
+    .bg-orbs { position:fixed; inset:0; z-index:0; pointer-events:none; }
+    .orb { position:absolute; border-radius:50%; filter:blur(80px); opacity:0.12; animation:floatOrb 12s infinite ease-in-out alternate; }
+    .orb1 { width:400px; height:400px; background:var(--primary); top:-80px; left:-80px; }
+    .orb2 { width:350px; height:350px; background:var(--secondary); bottom:-60px; right:-60px; animation-delay:4s; }
+    @keyframes floatOrb { 0%{transform:translate(0,0) scale(1)} 100%{transform:translate(30px,20px) scale(1.08)} }
+
+    /* NAV */
+    nav {
+      position:sticky; top:0; z-index:100;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:16px 40px;
+      background:rgba(26,26,46,0.88); backdrop-filter:blur(18px);
+      border-bottom:1px solid var(--card-border);
+    }
+    .nav-logo { display:flex; align-items:center; gap:10px; color:var(--primary-light); text-decoration:none; font-size:1.15rem; font-weight:700; }
+    .logo-icon { width:34px; height:34px; background:linear-gradient(135deg,var(--primary),var(--secondary)); border-radius:9px; display:flex; align-items:center; justify-content:center; }
+    .nav-back { color:var(--text-sub); text-decoration:none; font-size:0.88rem; display:flex; align-items:center; gap:6px; transition:color .2s; }
+    .nav-back:hover { color:var(--primary-light); }
+
+    /* PAGE */
+    .page { position:relative; z-index:1; padding:48px 24px 80px; max-width:1000px; margin:0 auto; }
+    .page-header { margin-bottom:36px; }
+    .page-header h1 { font-size:2rem; font-weight:900; margin-bottom:8px; }
+    .page-header h1 span { background:linear-gradient(135deg,var(--primary-light),var(--secondary)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .page-header p { color:var(--text-sub); font-size:0.95rem; line-height:1.7; }
+
+    /* INPUT AREA */
+    .input-section {
+      background:var(--card-bg); border:1px solid var(--card-border);
+      border-radius:24px; padding:28px; backdrop-filter:blur(12px);
+      margin-bottom:32px;
+    }
+    .input-label {
+      font-size:0.8rem; font-weight:600; color:var(--primary-light);
+      letter-spacing:0.08em; text-transform:uppercase; margin-bottom:12px;
+      display:flex; align-items:center; gap:6px;
+    }
+    .free-textarea {
+      width:100%; min-height:120px; resize:vertical;
+      background:rgba(255,255,255,0.05); border:1.5px solid var(--card-border);
+      border-radius:14px; padding:16px 18px;
+      color:var(--text-main); font-family:'Noto Sans KR',sans-serif; font-size:0.98rem; line-height:1.7;
+      outline:none; transition:border-color .2s;
+    }
+    .free-textarea:focus { border-color:var(--primary-light); }
+    .free-textarea::placeholder { color:rgba(176,176,204,0.5); }
+
+    .input-actions {
+      display:flex; align-items:center; justify-content:space-between;
+      margin-top:14px; flex-wrap:wrap; gap:10px;
+    }
+    .hint-chips { display:flex; gap:8px; flex-wrap:wrap; }
+    .hint-chip {
+      background:rgba(108,99,255,0.12); border:1px solid rgba(108,99,255,0.25);
+      color:var(--text-sub); padding:5px 12px; border-radius:20px; font-size:0.78rem;
+      cursor:pointer; transition:all .2s;
+    }
+    .hint-chip:hover { background:rgba(108,99,255,0.25); color:var(--primary-light); }
+
+    .btn-analyze {
+      background:linear-gradient(135deg,var(--primary),var(--secondary));
+      color:#fff; border:none; padding:12px 28px;
+      border-radius:50px; font-size:0.95rem; font-weight:700;
+      cursor:pointer; display:flex; align-items:center; gap:8px;
+      box-shadow:0 6px 24px rgba(108,99,255,0.35);
+      transition:transform .2s, box-shadow .2s; font-family:'Noto Sans KR',sans-serif;
+    }
+    .btn-analyze:hover { transform:translateY(-2px); box-shadow:0 10px 32px rgba(108,99,255,0.5); }
+    .btn-analyze:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+
+    /* ANALYZING INDICATOR */
+    .analyzing-bar {
+      display:none; align-items:center; gap:10px;
+      color:var(--primary-light); font-size:0.88rem; margin-top:12px;
+    }
+    .analyzing-bar.show { display:flex; }
+    .dot-wave { display:flex; gap:4px; }
+    .dot-wave span {
+      width:7px; height:7px; background:var(--primary-light); border-radius:50%;
+      animation:wave .9s infinite ease-in-out;
+    }
+    .dot-wave span:nth-child(2){animation-delay:.18s}
+    .dot-wave span:nth-child(3){animation-delay:.36s}
+    @keyframes wave { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+    /* RESULT AREA */
+    .result-section { display:none; }
+    .result-section.show { display:block; }
+
+    .result-header {
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:20px; flex-wrap:wrap; gap:10px;
+    }
+    .result-header h2 { font-size:1.1rem; font-weight:700; }
+    .result-meta { color:var(--text-sub); font-size:0.82rem; }
+
+    /* CATEGORY CARDS */
+    .category-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; margin-bottom:28px; }
+
+    .cat-card {
+      background:var(--card-bg); border:1px solid var(--card-border);
+      border-radius:18px; padding:20px 22px; backdrop-filter:blur(10px);
+      border-left:4px solid; transition:transform .2s;
+    }
+    .cat-card:hover { transform:translateY(-3px); }
+    .cat-address { border-left-color:var(--c-address); }
+    .cat-expense  { border-left-color:var(--c-expense); }
+    .cat-health   { border-left-color:var(--c-health); }
+    .cat-schedule { border-left-color:var(--c-schedule); }
+    .cat-memo     { border-left-color:var(--c-memo); }
+    .cat-idea     { border-left-color:var(--c-idea); }
+
+    .cat-header { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+    .cat-badge {
+      font-size:0.72rem; font-weight:700; padding:3px 10px; border-radius:20px;
+    }
+    .cat-address .cat-badge  { background:rgba(108,99,255,0.2); color:var(--c-address); }
+    .cat-expense .cat-badge  { background:rgba(255,101,132,0.2); color:var(--c-expense); }
+    .cat-health .cat-badge   { background:rgba(67,217,162,0.2);  color:var(--c-health); }
+    .cat-schedule .cat-badge { background:rgba(255,179,71,0.2);  color:var(--c-schedule); }
+    .cat-memo .cat-badge     { background:rgba(100,181,246,0.2); color:var(--c-memo); }
+    .cat-idea .cat-badge     { background:rgba(206,147,216,0.2); color:var(--c-idea); }
+
+    .cat-items { list-style:none; }
+    .cat-items li {
+      padding:7px 0; border-bottom:1px solid rgba(255,255,255,0.07);
+      font-size:0.88rem; color:var(--text-sub);
+      display:flex; align-items:flex-start; gap:8px; line-height:1.5;
+    }
+    .cat-items li:last-child { border-bottom:none; }
+    .cat-items li::before { content:'›'; color:var(--text-sub); opacity:.5; margin-top:1px; flex-shrink:0; }
+
+    /* SAVED ENTRIES */
+    .entries-section { margin-top:40px; }
+    .entries-title {
+      font-size:1rem; font-weight:700; margin-bottom:16px;
+      display:flex; align-items:center; gap:8px;
+    }
+    .entries-list { display:flex; flex-direction:column; gap:12px; }
+
+    .entry-item {
+      background:var(--card-bg); border:1px solid var(--card-border);
+      border-radius:16px; padding:18px 22px; backdrop-filter:blur(10px);
+      transition:transform .2s;
+    }
+    .entry-item:hover { transform:translateX(4px); }
+    .entry-top {
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:8px; flex-wrap:wrap; gap:6px;
+    }
+    .entry-tags { display:flex; gap:6px; flex-wrap:wrap; }
+    .entry-tag {
+      font-size:0.7rem; font-weight:600; padding:2px 9px; border-radius:12px;
+      border:1px solid; opacity:.85;
+    }
+    .entry-time { font-size:0.75rem; color:var(--text-sub); }
+    .entry-text { font-size:0.9rem; color:var(--text-sub); line-height:1.6; }
+    .entry-delete {
+      background:none; border:none; color:rgba(255,101,132,0.5);
+      cursor:pointer; font-size:0.8rem; transition:color .2s; padding:2px 6px;
+    }
+    .entry-delete:hover { color:var(--secondary); }
+
+    /* EMPTY STATE */
+    .empty-state {
+      text-align:center; padding:48px 24px; color:var(--text-sub);
+    }
+    .empty-state .big-icon { font-size:3rem; margin-bottom:16px; opacity:.4; }
+    .empty-state p { font-size:0.9rem; }
+
+    /* FILTER TABS */
+    .filter-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px; }
+    .filter-tab {
+      background:var(--card-bg); border:1px solid var(--card-border);
+      color:var(--text-sub); padding:7px 16px; border-radius:20px; font-size:0.82rem;
+      cursor:pointer; transition:all .2s; font-family:'Noto Sans KR',sans-serif;
+    }
+    .filter-tab.active, .filter-tab:hover {
+      background:rgba(108,99,255,0.2); border-color:var(--primary-light); color:var(--primary-light);
+    }
+
+    @media(max-width:720px){
+      nav{padding:14px 18px;}
+      .page{padding:32px 16px 60px;}
+      .page-header h1{font-size:1.6rem;}
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+</div>
+
+<nav>
+  <a href="index.html" class="nav-logo">
+    <div class="logo-icon">🌿</div> 나의 건강
+  </a>
+  <a href="index.html" class="nav-back"><i class="fas fa-arrow-left"></i> 홈으로</a>
+</nav>
+
+<div class="page">
+  <div class="page-header">
+    <h1>✍️ <span>무형식 자유 기록</span></h1>
+    <p>형식 걱정 없이 생각나는 대로 입력하세요 — 주소, 전화번호, 경비, 약속, 건강메모, 아이디어 모두 OK!<br>
+    AI가 자동으로 카테고리를 감지하고 정리해드립니다.</p>
+  </div>
+
+  <!-- 입력 영역 -->
+  <div class="input-section">
+    <div class="input-label"><i class="fas fa-magic"></i> 무엇이든 적어보세요</div>
+    <textarea class="free-textarea" id="freeInput" placeholder="예시: 홍길동 010-1234-5678 서울 강남구 역삼동&#10;오늘 점심 12,000원 커피 4,500원&#10;내일 오후 2시 병원 예약 김내과&#10;허리 통증 3일째 스트레칭 해야함&#10;새 아이디어: 가계부 앱 만들어보기"></textarea>
+
+    <div class="input-actions">
+      <div class="hint-chips">
+        <span class="hint-chip" onclick="insertHint('홍길동 010-1234-5678 서울시 마포구')">📍 주소록 예시</span>
+        <span class="hint-chip" onclick="insertHint('오늘 식비 8,500원 교통비 2,200원')">💸 경비 예시</span>
+        <span class="hint-chip" onclick="insertHint('다음주 월요일 오전 10시 내과 예약')">📅 일정 예시</span>
+        <span class="hint-chip" onclick="insertHint('혈압 130/85 오늘 약 복용 완료')">💊 건강 예시</span>
+      </div>
+      <button class="btn-analyze" id="analyzeBtn" onclick="analyzeInput()">
+        <i class="fas fa-wand-magic-sparkles"></i> 자동 분류하기
+      </button>
+    </div>
+    <div class="analyzing-bar" id="analyzingBar">
+      <div class="dot-wave"><span></span><span></span><span></span></div>
+      패턴을 분석하고 있습니다...
+    </div>
+  </div>
+
+  <!-- 분류 결과 -->
+  <div class="result-section" id="resultSection">
+    <div class="result-header">
+      <h2>🎯 자동 분류 결과</h2>
+      <span class="result-meta" id="resultMeta"></span>
+    </div>
+    <div class="category-grid" id="categoryGrid"></div>
+    <button class="btn-analyze" style="margin-bottom:12px;" onclick="saveEntry()">
+      <i class="fas fa-save"></i> 저장하기
+    </button>
+  </div>
+
+  <!-- 저장된 기록 -->
+  <div class="entries-section">
+    <div class="entries-title">
+      <i class="fas fa-archive" style="color:var(--primary-light)"></i>
+      저장된 기록
+      <span id="entryCount" style="background:rgba(108,99,255,0.2);color:var(--primary-light);padding:2px 10px;border-radius:12px;font-size:0.78rem;">0건</span>
+    </div>
+
+    <div class="filter-tabs" id="filterTabs">
+      <button class="filter-tab active" onclick="filterEntries('all', this)">전체</button>
+      <button class="filter-tab" onclick="filterEntries('address', this)">📍 주소록</button>
+      <button class="filter-tab" onclick="filterEntries('expense', this)">💸 경비</button>
+      <button class="filter-tab" onclick="filterEntries('health', this)">💊 건강</button>
+      <button class="filter-tab" onclick="filterEntries('schedule', this)">📅 일정</button>
+      <button class="filter-tab" onclick="filterEntries('memo', this)">📝 메모</button>
+      <button class="filter-tab" onclick="filterEntries('idea', this)">💡 아이디어</button>
+    </div>
+
+    <div class="entries-list" id="entriesList">
+      <div class="empty-state">
+        <div class="big-icon">📋</div>
+        <p>아직 저장된 기록이 없습니다.<br>위에서 자유롭게 입력하고 저장해보세요!</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ─────────────────────────────────────────────────
+  //  분류 규칙 (패턴 기반)
+  // ─────────────────────────────────────────────────
+  const RULES = [
+    {
+      id: 'address',
+      label: '📍 주소록',
+      color: '#6C63FF',
+      patterns: [
+        /\d{2,3}-\d{3,4}-\d{4}/,                  // 전화번호
+        /(서울|부산|인천|대구|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)/,
+        /(구|동|로|길|아파트|빌라|번지)\s*\d*/,
+        /씨|님|씨가|에게|한테/,
+      ],
+      extractor: extractAddress
+    },
+    {
+      id: 'expense',
+      label: '💸 경비',
+      color: '#FF6584',
+      patterns: [
+        /[\d,]+\s*(원|₩)/,
+        /(식비|교통비|의료비|약값|카드|현금|계좌|이체|지출|수입|월급|용돈)/,
+        /(\d+,\d{3})/,
+      ],
+      extractor: extractExpense
+    },
+    {
+      id: 'health',
+      label: '💊 건강',
+      color: '#43D9A2',
+      patterns: [
+        /(혈압|혈당|체중|몸무게|맥박|체온|콜레스테롤)/,
+        /(약|복용|병원|의원|주사|처방|진료|수술|검사|통증|아프|두통|감기|기침|열|위통|허리)/,
+        /(운동|스트레칭|걷기|조깅|수영|요가|식단|다이어트|칼로리)/,
+      ],
+      extractor: extractHealth
+    },
+    {
+      id: 'schedule',
+      label: '📅 일정',
+      color: '#FFB347',
+      patterns: [
+        /(오늘|내일|모레|이번주|다음주|월요일|화요일|수요일|목요일|금요일|토요일|일요일)/,
+        /\d{1,2}월\s*\d{1,2}일/,
+        /(오전|오후)\s*\d+시/,
+        /(예약|약속|미팅|회의|행사|모임)/,
+      ],
+      extractor: extractSchedule
+    },
+    {
+      id: 'idea',
+      label: '💡 아이디어',
+      color: '#CE93D8',
+      patterns: [
+        /(아이디어|구상|기획|만들어|개발|프로젝트|생각해|시도해|해보기|어떨까|고민)/,
+        /(새로운|특별한|재미있는|흥미로운)/,
+      ],
+      extractor: extractIdea
+    },
+    {
+      id: 'memo',
+      label: '📝 메모',
+      color: '#64B5F6',
+      patterns: [/.*/],  // fallback
+      extractor: extractMemo
+    },
+  ];
+
+  function extractAddress(text) {
+    const items = [];
+    const lines = text.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+    lines.forEach(line => {
+      if (/\d{2,3}-\d{3,4}-\d{4}/.test(line) ||
+          /(서울|부산|인천|경기)/.test(line) ||
+          /(구|동|로|길)/.test(line)) {
+        items.push(line);
+      }
+    });
+    return items;
+  }
+
+  function extractExpense(text) {
+    const items = [];
+    const matches = text.match(/[가-힣\s]*([\d,]+)\s*원/g);
+    if (matches) matches.forEach(m => items.push(m.trim()));
+    return items;
+  }
+
+  function extractHealth(text) {
+    const items = [];
+    const kw = /(혈압|혈당|체중|약|복용|병원|통증|운동|스트레칭|식단|몸무게|체온)/;
+    const lines = text.split(/[\n.]+/).map(s => s.trim()).filter(Boolean);
+    lines.forEach(line => { if (kw.test(line)) items.push(line); });
+    return items;
+  }
+
+  function extractSchedule(text) {
+    const items = [];
+    const kw = /(오늘|내일|모레|이번주|다음주|월요일|화요일|수요일|목요일|금요일|\d{1,2}월\s*\d{1,2}일|오전|오후|예약|약속|미팅)/;
+    const lines = text.split(/[\n.]+/).map(s => s.trim()).filter(Boolean);
+    lines.forEach(line => { if (kw.test(line)) items.push(line); });
+    return items;
+  }
+
+  function extractIdea(text) {
+    const items = [];
+    const kw = /(아이디어|구상|기획|만들어|개발|프로젝트|어떨까|고민|새로운|시도)/;
+    const lines = text.split(/[\n.]+/).map(s => s.trim()).filter(Boolean);
+    lines.forEach(line => { if (kw.test(line)) items.push(line); });
+    return items;
+  }
+
+  function extractMemo(text) {
+    return text.split(/\n/).map(s => s.trim()).filter(Boolean).slice(0, 4);
+  }
+
+  // ─────────────────────────────────────────────────
+  //  분석 실행
+  // ─────────────────────────────────────────────────
+  let pendingResult = null;
+
+  async function analyzeInput() {
+    const text = document.getElementById('freeInput').value.trim();
+    if (!text) { alert('내용을 입력해주세요!'); return; }
+
+    const btn = document.getElementById('analyzeBtn');
+    const bar = document.getElementById('analyzingBar');
+    btn.disabled = true;
+    bar.classList.add('show');
+    document.getElementById('resultSection').classList.remove('show');
+
+    await sleep(900);
+
+    const results = [];
+    RULES.forEach(rule => {
+      const matched = rule.patterns.slice(0, -1).some(p => p.test(text));
+      if (matched || rule.id === 'memo') {
+        const items = rule.extractor(text);
+        if (items.length > 0 && !(rule.id === 'memo' && results.length > 0)) {
+          results.push({ ...rule, items });
+        }
+      }
+    });
+
+    if (results.length === 0) {
+      results.push({ id: 'memo', label: '📝 메모', color: '#64B5F6', items: text.split('\n').filter(Boolean) });
+    }
+
+    pendingResult = { text, categories: results, time: new Date() };
+    renderResult(results, text);
+
+    bar.classList.remove('show');
+    btn.disabled = false;
+  }
+
+  function renderResult(results, text) {
+    const grid = document.getElementById('categoryGrid');
+    const meta = document.getElementById('resultMeta');
+    meta.textContent = `${results.length}개 카테고리 감지됨 · 총 ${text.length}자`;
+    grid.innerHTML = '';
+
+    results.forEach(cat => {
+      const card = document.createElement('div');
+      card.className = `cat-card cat-${cat.id}`;
+      card.innerHTML = `
+        <div class="cat-header">
+          <span class="cat-badge">${cat.label}</span>
+        </div>
+        <ul class="cat-items">
+          ${cat.items.slice(0, 5).map(i => `<li>${escapeHtml(i)}</li>`).join('')}
+          ${cat.items.length > 5 ? `<li style="color:var(--primary-light)">+${cat.items.length - 5}개 더...</li>` : ''}
+        </ul>
+      `;
+      grid.appendChild(card);
+    });
+
+    document.getElementById('resultSection').classList.add('show');
+    grid.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // ─────────────────────────────────────────────────
+  //  저장 / 불러오기
+  // ─────────────────────────────────────────────────
+  let currentFilter = 'all';
+
+  async function saveEntry() {
+    if (!pendingResult) return;
+
+    const tagIds = pendingResult.categories.map(c => c.id);
+    const record = {
+      text: pendingResult.text,
+      tags: JSON.stringify(tagIds),
+      categories: JSON.stringify(pendingResult.categories.map(c => ({ id: c.id, label: c.label, color: c.color, items: c.items }))),
+    };
+
+    try {
+      const res = await fetch('tables/freeform_entries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(record)
+      });
+      if (res.ok) {
+        document.getElementById('freeInput').value = '';
+        document.getElementById('resultSection').classList.remove('show');
+        pendingResult = null;
+        showToast('저장되었습니다! 🎉');
+        loadEntries();
+      }
+    } catch(e) {
+      // fallback: localStorage
+      const saved = JSON.parse(localStorage.getItem('freeform_entries') || '[]');
+      saved.unshift({ ...record, id: Date.now().toString(), created_at: Date.now() });
+      localStorage.setItem('freeform_entries', JSON.stringify(saved));
+      document.getElementById('freeInput').value = '';
+      document.getElementById('resultSection').classList.remove('show');
+      pendingResult = null;
+      showToast('저장되었습니다! 🎉');
+      loadEntries();
+    }
+  }
+
+  async function loadEntries() {
+    let entries = [];
+    try {
+      const res = await fetch('tables/freeform_entries?limit=100&sort=created_at');
+      const data = await res.json();
+      entries = data.data || [];
+    } catch(e) {
+      entries = JSON.parse(localStorage.getItem('freeform_entries') || '[]');
+    }
+
+    renderEntries(entries);
+  }
+
+  function renderEntries(entries) {
+    const list = document.getElementById('entriesList');
+    const countEl = document.getElementById('entryCount');
+
+    const filtered = currentFilter === 'all'
+      ? entries
+      : entries.filter(e => {
+          try { return JSON.parse(e.tags || '[]').includes(currentFilter); } catch { return false; }
+        });
+
+    countEl.textContent = `${entries.length}건`;
+
+    if (filtered.length === 0) {
+      list.innerHTML = `<div class="empty-state"><div class="big-icon">📋</div><p>아직 저장된 기록이 없습니다.<br>위에서 자유롭게 입력하고 저장해보세요!</p></div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map(e => {
+      let cats = [];
+      try { cats = JSON.parse(e.categories || '[]'); } catch {}
+      const tags = cats.map(c => `<span class="entry-tag" style="color:${c.color};border-color:${c.color}33;background:${c.color}18">${c.label}</span>`).join('');
+      const time = e.created_at ? new Date(e.created_at).toLocaleString('ko-KR', {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
+      return `
+        <div class="entry-item">
+          <div class="entry-top">
+            <div class="entry-tags">${tags}</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="entry-time">${time}</span>
+              <button class="entry-delete" onclick="deleteEntry('${e.id}')"><i class="fas fa-trash-alt"></i></button>
+            </div>
+          </div>
+          <div class="entry-text">${escapeHtml(e.text.length > 120 ? e.text.slice(0,120)+'…' : e.text)}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function deleteEntry(id) {
+    if (!confirm('삭제하시겠습니까?')) return;
+    try {
+      await fetch(`tables/freeform_entries/${id}`, { method: 'DELETE' });
+    } catch {
+      const saved = JSON.parse(localStorage.getItem('freeform_entries') || '[]');
+      localStorage.setItem('freeform_entries', JSON.stringify(saved.filter(e => e.id != id)));
+    }
+    loadEntries();
+  }
+
+  function filterEntries(cat, btn) {
+    currentFilter = cat;
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    loadEntries();
+  }
+
+  // ─────────────────────────────────────────────────
+  //  Helpers
+  // ─────────────────────────────────────────────────
+  function insertHint(text) {
+    const ta = document.getElementById('freeInput');
+    ta.value += (ta.value ? '\n' : '') + text;
+    ta.focus();
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  function showToast(msg) {
+    const t = document.createElement('div');
+    t.style.cssText = 'position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:var(--accent);color:#111;padding:12px 28px;border-radius:50px;font-weight:700;font-size:0.9rem;z-index:9999;box-shadow:0 8px 32px rgba(0,0,0,0.3);';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2800);
+  }
+
+  // Init
+  loadEntries();
+</script>
+</body>
+</html>
